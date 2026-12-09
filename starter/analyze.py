@@ -1,4 +1,6 @@
 from dataclasses import dataclass
+import json
+from pathlib import Path
 
 
 class SplitError(ValueError):
@@ -23,7 +25,18 @@ def load_dev_trace(path: str) -> list[dict]:
 
     Xem docs/GUIDE.md § CP1, docs/CONTRACTS.md § Tác vụ và trace.
     """
-    raise NotImplementedError("TODO T1: load_dev_trace")
+    text = Path(path).read_text(encoding="utf-8")
+    rows: list[dict] = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        if not isinstance(row, dict):
+            raise ValueError("Mỗi dòng trace phải là một JSON object")
+        if row.get("split") != "dev":
+            raise SplitError(f"Chỉ chấp nhận split='dev', nhận được: {row.get('split')!r}")
+        rows.append(row)
+    return rows
 
 
 def cluster_failures(rows: list[dict], min_size: int = 3) -> list[Cluster]:
@@ -38,4 +51,40 @@ def cluster_failures(rows: list[dict], min_size: int = 3) -> list[Cluster]:
 
     Xem docs/GUIDE.md § CP1, docs/CONTRACTS.md § Hàm học viên.
     """
-    raise NotImplementedError("TODO T1: cluster_failures")
+    if min_size < 1:
+        raise ValueError("min_size phải >= 1")
+
+    groups: dict[str, dict] = {}
+    for row in rows:
+        if not isinstance(row, dict) or row.get("split") != "dev":
+            raise SplitError(f"Chỉ chấp nhận split='dev', nhận được: {row.get('split') if isinstance(row, dict) else type(row).__name__}")
+        if row.get("passed"):
+            continue
+        family = row.get("family")
+        tags = row.get("failed_tags") or []
+        if not family or not tags:
+            continue
+        key = f"{family}:{tags[0]}"
+        task_id = row.get("task_id")
+        if not task_id:
+            continue
+        bucket = groups.setdefault(key, {"task_ids": [], "seen_ids": set(), "evidence": []})
+        if task_id not in bucket["seen_ids"]:
+            bucket["seen_ids"].add(task_id)
+            bucket["task_ids"].append(task_id)
+            for event in row.get("events") or []:
+                if isinstance(event, dict) and event.get("type") == "test_result":
+                    bucket["evidence"].append({
+                        "task_id": task_id,
+                        "split": "dev",
+                        "event": event,
+                    })
+
+    clusters: list[Cluster] = []
+    for key in sorted(groups, key=lambda k: (-len(groups[k]["task_ids"]), k)):
+        bucket = groups[key]
+        task_ids = sorted(bucket["task_ids"])
+        evidence = bucket["evidence"]
+        if len(task_ids) >= min_size and len(evidence) >= 2:
+            clusters.append(Cluster(key=key, task_ids=task_ids, evidence=evidence, hypothesis="", split="dev"))
+    return clusters
