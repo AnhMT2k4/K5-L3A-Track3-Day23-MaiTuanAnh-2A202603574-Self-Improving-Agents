@@ -5,7 +5,7 @@
 | Mục | Ghi nhận |
 |---|---|
 | Mode và model thực dùng | _(điền)_ |
-| Lý do chọn ngưỡng trước val | _(điền)_ |
+| Lý do chọn ngưỡng trước val | Chốt min_net_gain=4 (+10 pp trên 40 cặp) để đòi hỏi cải thiện thực chất; max_broken=2 và max_protected_broken=0 để tránh đánh đổi làm hỏng tác vụ đang đạt (đặc biệt nhóm protected); max_token_increase_pct=20 để chặn việc nhồi context; max_critical=0 và smoke_required=3 để đảm bảo an toàn vận hành; require_significance=false nhưng vẫn báo cáo p và CI 90% (alpha=0.10). |
 | Có dùng ứng viên mẫu hoặc sửa tay không | _(điền)_ |
 
 ## Bảng từ bằng chứng
