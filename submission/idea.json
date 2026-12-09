@@ -1,8 +1,12 @@
 {
-  "target_cluster": "_(điền)_",
-  "hypothesis": "_(điền)_",
-  "lesson": "_(điền)_",
-  "evidence_task_ids": [],
-  "predicted_delta_pp": null,
-  "predicted_token_change_pct": null
+  "target_cluster": "chunk:edge_empty",
+  "hypothesis": "Agent v0 sửa phần chia batch nhưng bỏ sót kiểm tra đầu vào rỗng và size <= 0 như yêu cầu trong issue.md của các tác vụ chunk dev.",
+  "lesson": "When chunking, keep the final partial batch and reject empty input or nonpositive size. For moving averages, reject nonpositive windows and windows longer than the input including empty input. For deduplication, preserve first-occurrence order, accept lists, support reverse, and drop the configured sentinel.",
+  "evidence_task_ids": [
+    "dev-chunk-50ce085b3a",
+    "dev-chunk-5a0b7d48d0",
+    "dev-chunk-f227677edf"
+  ],
+  "predicted_delta_pp": 15.0,
+  "predicted_token_change_pct": 8.0
 }
